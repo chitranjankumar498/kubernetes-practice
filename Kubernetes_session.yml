@@ -1,0 +1,190 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: nginx
+spec:
+  containers:
+  - name: nginx
+    image: nginx:1.14.2
+    ports:
+    - containerPort: 80
+
+kubectl create -f pod.yaml
+kubectl delete -f pod.yaml 
+kubectl get ns
+kubectl describe pod nginx
+======================================
+Create namespace : kubectl create namespace production
+
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: production
+
+
+kubectl describe ns production
+-----------------  Namespace should exist 
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: demo
+  namespace: production
+spec:
+  hard:
+    requests.cpu: "1"         # Total requested CPU across all Pods
+    requests.memory: "1Gi"    # Total requested memory across all Pods
+    limits.cpu: "2"           # Total CPU limit
+    limits.memory: "2Gi"     # Total memory limit
+	
+controlplane:~$ vi demo.yaml
+controlplane:~$ kubectl create -f demo.yaml 
+kubectl apply -f demo.yaml 
+
+resourcequota/demo created
+controlplane:~$ kubectl describe ns production
+Name:         production
+Labels:       kubernetes.io/metadata.name=production
+Annotations:  <none>
+Status:       Active
+
+Resource Quotas
+  Name:            demo
+  Resource         Used  Hard
+  --------         ---   ---
+  limits.cpu       0     2
+  limits.memory    0     2Gi
+  requests.cpu     0     1
+  requests.memory  0     1Gi
+
+====================================
+#Create Namespace
+kubectl create ns one
+kubectl create namespace one
+
+apiVersion: v1
+kind: Pod
+metadata:
+  name: nginx
+  namespace: one
+spec:
+  containers:
+  - name: nginx
+    image: nginx:1.14.2
+    ports:
+    - containerPort: 80
+	
+kubectl get pods -n one
+kubectl describe pod nginx -n one
+======================================
+# create namespace two
+kubectl create namespace two
+
+apiVersion: v1
+kind: Pod
+metadata:
+  name: twocontainer
+  namespace: two
+spec:
+  containers:
+  - name: web
+    image: nginx:1.14.2
+    ports:
+    - containerPort: 80
+  - name: sidecar
+    image: busybox
+    command: ["sh", "-c", "while true; do echo 'Hello from busybox sidecar'; sleep 5; done"]
+	
+	
+kubectl create -f twocontainer.yaml 
+kubectl delete -f twocontainer.yaml
+
+kubectl logs twocontainer -n two -c web
+kubectl logs twocontainer -n two -c sidecar
+
+kubectl exec -it twocontainer -n two -- /bin/bash
+
+type exit to come out of pod
+=============================
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+apiVersion: apps/v1
+kind: ReplicaSet
+metadata:
+  name: frontend
+  labels:
+    app: guestbook
+    tier: frontend
+spec:
+  # modify replicas according to your case
+  replicas: 3
+  selector:
+    matchLabels:
+      tier: frontend
+  template:
+    metadata:
+      labels:
+        tier: frontend
+    spec:
+      containers:
+      - name: php-redis
+        image: us-docker.pkg.dev/google-samples/containers/gke/gb-frontend:v5
+        
+        
+controlplane:~$ vi replica.yaml
+controlplane:~$ kubectl create -f replica.yaml 
+replicaset.apps/frontend created
+
+To delete replicaset :
+kubectl delete rs frontend
+
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+Deployment
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx-deployment
+  labels:
+    app: nginx
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: nginx
+  template:
+    metadata:
+      labels:
+        app: nginx
+    spec:
+      containers:
+      - name: nginx
+        image: nginx:1.7.9
+        ports:
+        - containerPort: 80
+        
+edit Deployment to change image version 1.9.1
+kubectl edit deployment nginx-deployment
+
+kubectl describe deployment nginx-deployment
+
+1. To See Roll out Status
+
+    controlplane:~$ kubectl rollout status deployment nginx-deployment
+    deployment "nginx-deployment" successfully rolled out
+
+2. To check revision history
+    controlplane:~$ kubectl rollout history deployment nginx-deployment
+    deployment.apps/nginx-deployment 
+    REVISION  CHANGE-CAUSE
+    1         <none>
+    2         <none>
+
+3. To roll back to revision 2
+    kubectl rollout undo deployment nginx-deployment --to-revision=2
+
+4.  Roll back to previous version
+    kubectl rollout undo deployment nginx-deployment
+
+5.  shows detailed information about revision 4 only.
+    kubectl rollout history deployment nginx-deployment --revision=4
+
