@@ -149,6 +149,11 @@ kubectl delete rs frontend
 
 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 Deployment
+Imperative:
+
+kubectl create deployment nginx-deployment \
+  --image=nginx:1.7.9 \
+  --replicas=3
 
 vi deployment.yaml
 
