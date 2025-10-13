@@ -150,18 +150,20 @@ kubectl delete rs frontend
 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 Deployment
 
+vi deployment.yaml
+
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: nginx-deployment
-  labels:
+  name: nginx-deployment    # Name of the deployment
+  labels:                  # Key-value pairs used to organize/group and select resources (app: nginx).
     app: nginx
 spec:
-  replicas: 3
-  selector:
+  replicas: 3                  #Specifies that 3 identical Pods should be running at all times.
+  selector:                    #Matches Pods with the label app: nginx to manage them under this deployment.
     matchLabels:
       app: nginx
-  template:
+  template:                    #template.metadata.labels: Labels applied to Pods created by this deployment.
     metadata:
       labels:
         app: nginx
@@ -171,6 +173,9 @@ spec:
         image: nginx:1.7.9
         ports:
         - containerPort: 80
+		
+kubectl create -f deployment.yaml
+kubectl get deployment
         
 edit Deployment to change image version 1.9.1
 kubectl edit deployment nginx-deployment
