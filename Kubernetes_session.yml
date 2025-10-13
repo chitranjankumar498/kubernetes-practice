@@ -9,6 +9,9 @@ spec:
     ports:
     - containerPort: 80
 
+Imperative Way:
+kubectl run nginx-pod --image=nginx --restart=Never --port=80 -n default
+
 kubectl create -f pod.yaml
 kubectl delete -f pod.yaml 
 kubectl get ns
@@ -27,14 +30,14 @@ kubectl describe ns production
 apiVersion: v1
 kind: ResourceQuota
 metadata:
-  name: demo
+  name: demo-resource-quota
   namespace: production
 spec:
   hard:
-    requests.cpu: "1"         # Total requested CPU across all Pods
-    requests.memory: "1Gi"    # Total requested memory across all Pods
-    limits.cpu: "2"           # Total CPU limit
-    limits.memory: "2Gi"     # Total memory limit
+    requests.cpu: "2"         # Total requested CPU across all Pods
+    requests.memory: "2Gi"    # Total requested memory across all Pods
+    limits.cpu: "4"           # Total CPU limit
+    limits.memory: "4Gi"     # Total memory limit
 	
 controlplane:~$ vi demo.yaml
 controlplane:~$ kubectl create -f demo.yaml 
@@ -48,33 +51,40 @@ Annotations:  <none>
 Status:       Active
 
 Resource Quotas
-  Name:            demo
+  Name:            demo-resource-quota
   Resource         Used  Hard
   --------         ---   ---
-  limits.cpu       0     2
-  limits.memory    0     2Gi
-  requests.cpu     0     1
-  requests.memory  0     1Gi
+  limits.cpu       0     4
+  limits.memory    0     4Gi
+  requests.cpu     0     2
+  requests.memory  0     2Gi
 
-====================================
-#Create Namespace
-kubectl create ns one
-kubectl create namespace one
-
+### Pod with reaource quota 
 apiVersion: v1
 kind: Pod
 metadata:
-  name: nginx
-  namespace: one
+  name: nginx-pod-with-quota
+  namespace: production # Ensure this matches the namespace in your ResourceQuota
 spec:
   containers:
   - name: nginx
-    image: nginx:1.14.2
+    image: nginx:latest
+    resources:
+      requests:
+        cpu: "200m" # 200 millicores
+        memory: "256Mi" # 256 MiB
+      limits:
+        cpu: "500m" # 500 millicores
+        memory: "512Mi" # 512 MiB
     ports:
     - containerPort: 80
 	
-kubectl get pods -n one
-kubectl describe pod nginx -n one
+kubectl apply -f nginx_quota.yaml
+
+kubectl get pods -n production
+kubectl describe pods nginx-pod-with-quota -n production
+====================================
+
 ======================================
 # create namespace two
 kubectl create namespace two
